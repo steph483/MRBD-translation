@@ -40,11 +40,7 @@ import {
 } from "../lib/settings";
 import { loadSavedPhrases, persistSavedPhrases } from "../lib/storage";
 import { translateEnglish } from "../lib/translate";
-import {
-  playGermanNetworkTts,
-  playPhoneticSpeech,
-  stopSpeech,
-} from "../lib/tts";
+import { playGermanNetworkTts, stopSpeech } from "../lib/tts";
 import type { Phrase, SavedPhrase } from "../lib/types";
 import { SettingsPage } from "./SettingsPage";
 
@@ -208,29 +204,6 @@ export function TranslationApp() {
     }
   }, [clearHighlight, current, settings.readingSpeed, updateStatus]);
 
-  const onHearPhonetic = useCallback(async () => {
-    if (!current) return;
-    // Sounds like is not karaoke yet — clear any German highlight.
-    clearHighlight();
-    updateStatus("Playing English sounds-like…");
-    try {
-      const { status: nextStatus, isError } = await playPhoneticSpeech(
-        audioRef.current,
-        current.phonetic,
-        settings.readingSpeed,
-      );
-      if (nextStatus === "Superseded by a newer play.") return;
-      updateStatus(nextStatus, isError);
-    } catch (err) {
-      updateStatus(
-        err instanceof Error
-          ? `Sounds-like failed — ${err.message}`
-          : "Sounds-like failed.",
-        true,
-      );
-    }
-  }, [clearHighlight, current, settings.readingSpeed, updateStatus]);
-
   const onSave = useCallback(() => {
     if (!current) return;
     if (alreadySaved) {
@@ -385,20 +358,6 @@ export function TranslationApp() {
                 text={current.german}
                 activeWordIndex={activeWordIndex}
               />
-              <TextView
-                as="p"
-                textStyle={TextStyle.META3}
-                textColor={TextColor.SECONDARY}
-              >
-                Sounds like
-              </TextView>
-              <TextView
-                as="p"
-                textStyle={TextStyle.BODY2_EMPHASIZED}
-                textColor={TextColor.ACCENT}
-              >
-                {current.phonetic}
-              </TextView>
             </div>
           ) : null}
         </div>
@@ -418,14 +377,6 @@ export function TranslationApp() {
               disabled={!current}
               onClick={() => {
                 void onHearGerman();
-              }}
-            />
-            <Button
-              title="Sounds like"
-              alwaysShowText
-              disabled={!current}
-              onClick={() => {
-                void onHearPhonetic();
               }}
             />
             <Button

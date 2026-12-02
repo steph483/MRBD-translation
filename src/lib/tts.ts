@@ -17,7 +17,7 @@ const LINGVA_HOSTS = [
 
 type StepError = { step: string; detail: string };
 
-/** Bumps on every Hear/Sounds-like so stale async work can bail out. */
+/** Bumps on every Hear so stale async work can bail out. */
 let playbackGeneration = 0;
 
 /** Karaoke word index while German Hear plays; null clears. */
@@ -39,7 +39,7 @@ function errDetail(err: unknown): string {
 }
 
 export function stopSpeech(audio: HTMLAudioElement | null): void {
-  // Supersede in-flight Hear/Sounds-like so stale boundary/timeupdate can't paint.
+  // Supersede in-flight Hear so stale boundary/timeupdate can't paint.
   playbackGeneration += 1;
   if (audio) {
     try {
@@ -227,29 +227,6 @@ function speakGermanText(
   });
 }
 
-function speakEnglishPhonetic(
-  text: string,
-  rate = 1,
-): Promise<"speechSynthesis"> {
-  return new Promise((resolve, reject) => {
-    if (
-      !("speechSynthesis" in window) ||
-      !("SpeechSynthesisUtterance" in window)
-    ) {
-      reject(new Error("speechSynthesis missing"));
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
-    utterance.rate = clampRate(rate) * 0.92;
-    utterance.onend = () => resolve("speechSynthesis");
-    utterance.onerror = (event) =>
-      reject(new Error(`speechSynthesis ${event.error || "error"}`));
-    window.speechSynthesis.speak(utterance);
-  });
-}
-
 /**
  * Play a Blob via a fresh object URL each time so replays never reuse a
  * revoked/stale URL, and the Audio element always gets a new load cycle.
@@ -416,11 +393,7 @@ async function playNetworkGermanWithCache(
     : new Error("All German TTS hosts failed.");
 }
 
-export type PlayResult =
-  | "voice-de"
-  | "network-de"
-  | "speechSynthesis"
-  | "unavailable";
+export type PlayResult = "voice-de" | "network-de" | "unavailable";
 
 /**
  * Hear: German only — never English phonetic TTS.
@@ -598,47 +571,5 @@ export async function playGermanNetworkTts(
       `German Hear failed — unexpected: ${errDetail(err)}`,
       true,
     );
-  }
-}
-
-/**
- * Sounds-like: always browser speechSynthesis on the English phonetic text.
- */
-export async function playPhoneticSpeech(
-  audio: HTMLAudioElement | null,
-  phonetic: string,
-  rate = 1,
-): Promise<{ result: PlayResult; status: string; isError: boolean }> {
-  stopSpeech(audio);
-  const generation = playbackGeneration;
-  const text = phonetic.trim();
-  if (!text) {
-    return {
-      result: "unavailable",
-      status: "No sounds-like text to play.",
-      isError: true,
-    };
-  }
-
-  try {
-    await speakEnglishPhonetic(text, rate);
-    if (generation !== playbackGeneration) {
-      return {
-        result: "unavailable",
-        status: "Superseded by a newer play.",
-        isError: false,
-      };
-    }
-    return {
-      result: "speechSynthesis",
-      status: "Played sounds-like (English voice).",
-      isError: false,
-    };
-  } catch (err) {
-    return {
-      result: "unavailable",
-      status: `Sounds-like failed — ${errDetail(err)}`,
-      isError: true,
-    };
   }
 }
