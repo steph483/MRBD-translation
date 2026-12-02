@@ -358,6 +358,20 @@ export function TranslationApp() {
                 text={current.german}
                 activeWordIndex={activeWordIndex}
               />
+              <TextView
+                as="p"
+                textStyle={TextStyle.META3}
+                textColor={TextColor.SECONDARY}
+              >
+                Phonetic
+              </TextView>
+              <TextView
+                as="p"
+                textStyle={TextStyle.BODY2_EMPHASIZED}
+                textColor={TextColor.ACCENT}
+              >
+                {current.phonetic}
+              </TextView>
             </div>
           ) : null}
         </div>
