@@ -57,6 +57,7 @@ const NAV_ITEMS = [
 export function TranslationApp() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const actionDockRef = useRef<HTMLDivElement | null>(null);
+  const resultBlockRef = useRef<HTMLDivElement | null>(null);
   const hearButtonRef = useRef<ButtonHandle | null>(null);
   const [pageIndex, setPageIndex] = useState(PAGE_TRANSLATE);
   const [english, setEnglish] = useState("");
@@ -82,6 +83,35 @@ export function TranslationApp() {
       audioRef.current = null;
     };
   }, []);
+
+  /** Keep the phonetic spelling inside the scroll area above the action dock. */
+  useEffect(() => {
+    if (!current) return;
+    const block = resultBlockRef.current;
+    const scroller = block?.closest(".translate-top");
+    if (!block || !(scroller instanceof HTMLElement)) return;
+
+    const place = () => {
+      const view = scroller.getBoundingClientRect();
+      const rect = block.getBoundingClientRect();
+      const overflow = rect.bottom - view.bottom;
+      if (overflow > 4) scroller.scrollTop += overflow + 8;
+      scroller.dataset.phoneticScroll = String(Math.round(scroller.scrollTop));
+    };
+
+    place();
+    const frame = requestAnimationFrame(place);
+    const soon = window.setTimeout(place, 50);
+    const later = window.setTimeout(place, 300);
+    const observer = new ResizeObserver(place);
+    observer.observe(block);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(soon);
+      window.clearTimeout(later);
+      observer.disconnect();
+    };
+  }, [current]);
 
   const pairSupported = isSupportedPair(
     settings.sourceLang,
@@ -346,7 +376,7 @@ export function TranslationApp() {
           </TextView>
 
           {current ? (
-            <div className="result-block">
+            <div className="result-block" ref={resultBlockRef}>
               <TextView
                 as="p"
                 textStyle={TextStyle.META3}
@@ -367,8 +397,8 @@ export function TranslationApp() {
               </TextView>
               <TextView
                 as="p"
-                textStyle={TextStyle.BODY2_EMPHASIZED}
-                textColor={TextColor.ACCENT}
+                textStyle={TextStyle.BODY1_EMPHASIZED}
+                textColor={TextColor.PRIMARY}
               >
                 {current.phonetic}
               </TextView>
